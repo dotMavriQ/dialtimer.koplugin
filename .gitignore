@@ -1,0 +1,5 @@
+# The KOReader desktop build (downloaded) and the emulator's own data
+dl/
+koreader-desktop/
+ko-home/
+test/*.log
