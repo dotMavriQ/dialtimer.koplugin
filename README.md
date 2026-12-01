@@ -30,6 +30,7 @@ KOReader has a desktop build that runs the same Lua in a window. Unpack a releas
 ```
 test/run.sh        # a window at Paperwhite proportions, opens the timer
 test/run.sh auto   # headless: a 3-minute timer, logs every screen refresh
+test/run.sh kindle # headless: pretends to be a Kindle, checks keep-awake and sleep handling
 ```
 
 `test/render_disc.lua` draws the dial at full Paperwhite resolution to PNG files.

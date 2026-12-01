@@ -60,15 +60,37 @@ local function updateMode(key)
 end
 
 -- Keep the device awake while a timer runs, and let it sleep again afterwards.
+--
+-- On a Kindle this blocks powerd's screensaver, the same way KOReader's own KeepAlive
+-- plugin does, and it also sets PluginShare.keepalive like KeepAlive does. AutoSuspend
+-- checks that flag: with the screensaver blocked it must not reset powerd's t1 timeout,
+-- which crashes the Kindle. Only what this plugin switched on is switched off again, so
+-- a KeepAlive the user turned on stays on.
 local awake = false
+local own_keepalive = false
 local function stayAwake(on)
     if on == awake then return end
     awake = on
     if on then UIManager:preventStandby() else UIManager:allowStandby() end
     PluginShare.pause_auto_suspend = on or nil
-    if Device:isKindle() and not PluginShare.keepalive then
-        os.execute("lipc-set-prop com.lab126.powerd preventScreenSaver " .. (on and "1" or "0"))
+    if Device:isKindle() then
+        if on and not PluginShare.keepalive then
+            PluginShare.keepalive = true
+            own_keepalive = true
+            os.execute("lipc-set-prop com.lab126.powerd preventScreenSaver 1")
+        elseif not on and own_keepalive then
+            os.execute("lipc-set-prop com.lab126.powerd preventScreenSaver 0")
+            PluginShare.keepalive = false
+            own_keepalive = false
+        end
     end
+end
+
+-- Count the end of a timer as activity, so the idle countdown to sleep starts now.
+-- Otherwise a timer as long as the auto-suspend delay ends in the same second the
+-- device goes to sleep, and the "done" message is never seen.
+local function countAsActivity()
+    UIManager.event_hook:execute("InputEvent")
 end
 
 ---------------------------------------------------------------------------------------
@@ -297,6 +319,7 @@ end
 function TimerScreen:finish()
     local finished = self:title()
     self.ends_at, self.left = nil, 0
+    countAsActivity()
     stayAwake(false)
     local next_text
     if self.mode == "pomodoro" then
